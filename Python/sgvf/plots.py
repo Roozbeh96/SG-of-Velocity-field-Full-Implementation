@@ -6,7 +6,8 @@
 - :func:`plot_moments`: mean velocity and second moments (Figure 5).
 - :func:`plot_spectra`: E11 spectra and D11 with the premultiplied E11 inset
   (Figure 6).
-- :func:`plot_E12`: co-spectrum E12 (Figure 7), optionally with a power-law fit.
+- :func:`plot_E12`: co-spectrum E12 (Figure 7(a)), optionally with a power-law fit.
+- :func:`plot_E22`: compensated vertical spectrum E22 (Figure 7(b)).
 - :func:`plot_E12_compensated`: E12 compensated with the -7/3 power law.
 - :func:`plot_uw_distribution`: distribution of u'w' with elevation.
 - :func:`plot_divergence`: normalized in-plane divergence du/dx + dw/dz with elevation.
@@ -404,7 +405,7 @@ def plot_E12(obj, sadd, num_points=50, num_points_dots=1000, fit_range=None, sad
     ax.set_xlim(1e-3, 1e2)
     ax.set_ylim(1e-5, 1e2)
     ax.set_yticks([1e-4, 1e-2, 1e0, 1e2])
-    ax.set_xlabel(r"$k_{1}\epsilon^{1/2}S^{-3/2}$", fontsize=15)
+    ax.set_xlabel(r"$k_{1}\varepsilon^{1/2}S^{-3/2}$", fontsize=15)
     ax.set_ylabel(r"$-E_{12}(k_{1})/(\varepsilon^{3} S^{-5})^{1/2}$", fontsize=15)
     _grid(ax, 15)
     # minor ticks and grid lines at 1-9 x 10^n in every decade (also the unlabelled ones)
@@ -412,7 +413,7 @@ def plot_E12(obj, sadd, num_points=50, num_points_dots=1000, fit_range=None, sad
     ax.yaxis.set_minor_formatter(NullFormatter())  # labels only at the major ticks
     ax.yaxis.set_label_coords(0.045, 0.5, transform=blended_transform_factory(
         fig.transFigure, ax.transAxes))
-    _textbox(fig, 0.5775, 0.8616, 0.2405, 0.0824, r"$(k_{1}\epsilon^{1/2}S^{-3/2})^{-7/3}$",
+    _textbox(fig, 0.5775, 0.8616, 0.2405, 0.0824, r"$(k_{1}\varepsilon^{1/2}S^{-3/2})^{-7/3}$",
              fontsize=15)
     if fit_range is None:
         x, y, w, h = 0.1613, 0.1885, 0.5107, 0.1225
@@ -469,11 +470,55 @@ def plot_E12_compensated(obj, sadd, num_points=50, fit_range=(1.0, 10.0),
             markeredgewidth=2, label=rf"Gen($U_{{\infty}}=50$[m/s]) $z/\delta$ = {obj.z[i09] / obj.delta:.2f}")
     ax.set_xlim(1e-2, 1e2)
     ax.set_ylim(0, max(0.5, 1.5 * np.nanmax(y_line[in_range])))
-    ax.set_xlabel(r"$k_{1}\epsilon^{1/2}S^{-3/2}$", fontsize=15)
-    ax.set_ylabel(r"$(k_{1}\epsilon^{1/2}S^{-3/2})^{7/3}\,[-E_{12}/(\varepsilon^{3} S^{-5})^{1/2}]$",
+    ax.set_xlabel(r"$k_{1}\varepsilon^{1/2}S^{-3/2}$", fontsize=15)
+    ax.set_ylabel(r"$(k_{1}\varepsilon^{1/2}S^{-3/2})^{7/3}\,[-E_{12}/(\varepsilon^{3} S^{-5})^{1/2}]$",
                   fontsize=13)
     _grid(ax, 15)
     ax.legend(loc="upper left", fontsize=10, frameon=True, fancybox=False, edgecolor="k")
+    return fig
+
+
+def plot_E22(obj, sadd, num_points=100, num_points_dots=1000):
+    """Compensated vertical spectrum E22 of the HRVF + VorX at z/delta = 0.09
+    (Figure 7(b) of the paper).
+
+    Normalized with epsilon = 342 and eta = 0.055 mm at z/delta = 0.09
+    (Saddoughi), as Figure 6(a). The dash-dotted line is the isotropic
+    inertial-range value 4/3 C1 = 0.65 (C1 = 18/55 C, C = 1.5). The raw values
+    are drawn as dots at ``num_points_dots`` log-spaced wavenumbers and their
+    moving average ``movmean([2 2])`` at ``num_points`` wavenumbers as a line
+    with markers. No legend: the legend of Figure 7(a) applies.
+    """
+    k1 = obj.k1
+    i09 = _ind(obj, 0.0919)
+    li = log_indices(k1.size, num_points)
+    li_dots = log_indices(k1.size, num_points_dots)
+    eta_, eps_ = 0.055e-3, 342.0
+
+    def compensated(ind):
+        return obj.E22[i09, ind] * k1[ind] ** (5 / 3) * eps_ ** (-2 / 3)
+
+    fig = _figure(767, 365)
+    ax = fig.add_axes([0.1, 0.17, 0.87, 0.8])
+    ax.semilogx([1e-5, 1e5], [1.5 * 4 / 3 * 18 / 55] * 2, "k-.", lw=2, label="_nolegend_")
+    ax.plot(sadd.k1_eta_E22_compen_inner_50_Sadd, sadd.compen_E22_inner_50_Sadd, linestyle="none",
+            marker="v", markersize=9, markeredgecolor="k", markerfacecolor=SADD_FACE,
+            markeredgewidth=1.5,
+            label=rf"Saddoughi($U_{{\infty}}=50$[m/s]) $z/\delta$ = {sadd.z_inner_o_delta_50_Sadd:.2f}")
+    ax.plot(_logx(k1[li_dots] * eta_), compensated(li_dots), linestyle="none", marker=".",
+            markersize=2, color=RED, label="_nolegend_")
+    ax.plot(_logx(k1[li] * eta_), movmean(compensated(li), 2, 2), "-", lw=2, color=RED,
+            marker="x", markersize=6, markeredgecolor="k", markeredgewidth=1.5,
+            label=rf"Gen($U_{{\infty}}=50$[m/s]) $z/\delta$ = {obj.z[i09] / obj.delta:.2f}")
+    ax.set_xlim(1e-5, 1)
+    ax.set_ylim(0, 2)
+    ax.set_yticks([0, 0.5, 1, 1.5, 2])
+    ax.set_yticklabels(["0", "0.5", "1", "1.5", "2"])
+    ax.set_xlabel(r"$k_{1}\eta$", fontsize=15)
+    ax.set_ylabel(r"$\varepsilon^{-2/3}k_{1}^{5/3}E_{22}(k_{1})$", fontsize=15)
+    _grid(ax, 15)
+    ax.xaxis.set_minor_locator(LogLocator(base=10, subs=np.arange(1, 10), numticks=100))
+    ax.xaxis.set_minor_formatter(NullFormatter())
     return fig
 
 
@@ -620,8 +665,8 @@ def plot_divergence(obj, sadd=None):
     inner = slice(1, -1)
     zod = zod[inner]
     st = {k: v[inner] for k, v in st.items()}
-    refs = [(-1.0, 0.0, "2D divergence-free", BLUE, "--"),
-            (-0.5, 0.5, "plane of 3D isotropic turbulence", GOLD, "-"),
+    refs = [(-1.0, 0.0, "2-D divergence-free", BLUE, "--"),
+            (-0.5, 0.5, "plane of 3-D isotropic turbulence", GOLD, "-"),
             (0.0, 1.0, "no continuity", BLACK, ":")]
 
     fig = _figure(1150, 430)
@@ -665,7 +710,7 @@ def plot_divergence(obj, sadd=None):
     return fig
 
 
-ALL_PLOTS = (plot_moments, plot_spectra, plot_E12, plot_E12_compensated, plot_uw_distribution,
+ALL_PLOTS = (plot_moments, plot_spectra, plot_E12, plot_E22, plot_E12_compensated, plot_uw_distribution,
              plot_divergence)
 
 

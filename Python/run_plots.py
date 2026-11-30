@@ -70,6 +70,10 @@ fig.savefig(SAVE_DIR / "plot_spectra.png", dpi=600)
 fig = plots.plot_E12(Gen_sample, sadd)
 fig.savefig(SAVE_DIR / "plot_E12.png", dpi=600)
 
+# %% Compensated vertical spectrum E22 (Figure 7(b) of the paper)
+fig = plots.plot_E22(Gen_sample, sadd)
+fig.savefig(SAVE_DIR / "plot_E22.png", dpi=600)
+
 # %% Compensated co-spectrum: a -7/3 range is a plateau (C = 0.15)
 fig = plots.plot_E12_compensated(Gen_sample, sadd, fit_range=(1, 10))
 fig.savefig(SAVE_DIR / "plot_E12_compensated.png", dpi=600)
@@ -90,3 +94,4 @@ fig.savefig(SAVE_DIR / "plot_divergence.png", dpi=600)
 figures = plots.plot_all(Gen_sample, sadd, save_dir=SAVE_DIR, dpi=600)
 plt.close("all")  # saved to files; do not display all of them here
 print(f"{len(figures)} figures saved to {SAVE_DIR}")
+
